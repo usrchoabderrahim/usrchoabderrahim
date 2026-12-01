@@ -82,10 +82,16 @@ class ChallengeTests(unittest.TestCase):
     def test_feature_log_empty(self):
         self.assertIn("Nothing shipped yet", bp.render_feature_log(make_challenge()))
 
-    def test_project_line(self):
-        self.assertIn("not chosen yet", bp.render_project_line(make_challenge()))
-        line = bp.render_project_line(make_challenge(project_name="DocQA", project_repo="https://github.com/u/docqa"))
-        self.assertIn("[DocQA](https://github.com/u/docqa)", line)
+    def test_status_line(self):
+        self.assertEqual(
+            bp.render_status_line(make_challenge(), date(2026, 12, 1)),
+            "**Day 1 of 30** · project not chosen yet · 0 features shipped",
+        )
+        line = bp.render_status_line(
+            make_challenge(project_name="DocQA", project_repo="https://github.com/u/docqa", features=({"status": "shipped"},)),
+            date(2026, 12, 3),
+        )
+        self.assertEqual(line, "**Day 3 of 30** · [DocQA](https://github.com/u/docqa) · 1 feature shipped")
 
 
 class EventTests(unittest.TestCase):
@@ -133,7 +139,7 @@ class ReadmeTests(unittest.TestCase):
             bp.replace_section("nothing here", "X", "new")
 
     def test_readme_has_all_markers(self):
-        for name in ("PROJECT", "CHALLENGE_LOG", "ACTIVITY", "UPDATED"):
+        for name in ("TAGLINE", "STATUS", "CHALLENGE_LOG", "STATS", "LANGUAGES", "ACTIVITY", "UPDATED"):
             self.assertIn(f"<!-- {name}:START -->", self.readme)
             self.assertIn(f"<!-- {name}:END -->", self.readme)
 
@@ -142,40 +148,47 @@ class ReadmeTests(unittest.TestCase):
         self.assertIsNone(re.search(r"[\U0001F300-\U0001FAFF☀-➿]", self.readme))
 
 
-class SvgTests(unittest.TestCase):
+class OutputTests(unittest.TestCase):
     stats = bp.ProfileStats(
         public_repos=12,
-        contributions_year=420,
+        contributions_year=4200,
         current_streak=4,
         longest_streak=9,
-        languages=(bp.Language("Python", "#3572A5", 900), bp.Language("C<&>", "#000", 100)),
+        languages=(bp.Language("Python", "#3572A5", 900), bp.Language("C<&>", "#000", 100), bp.Language("Tiny", "#111", 1)),
     )
 
-    def assert_valid_svg(self, svg: str):
-        root = ET.fromstring(svg)
-        self.assertTrue(root.tag.endswith("svg"))
+    def test_stats_and_language_lines(self):
+        self.assertEqual(
+            bp.render_stats_line(self.stats),
+            "4,200 contributions in the last year · 12 public repositories · 4-day streak right now (longest this year: 9)",
+        )
+        self.assertEqual(
+            bp.render_languages_line(self.stats),
+            "Languages in public code, by size: Python 90%, C<&> 10%. Notebooks left out.",
+        )
 
-    def test_all_images_are_valid_xml_in_both_themes(self):
-        profile = bp.Profile(name="A <&> B", tagline="x & y", challenge=make_challenge(project_name="RAG <&> agents"))
+    def test_images_are_valid_xml(self):
+        profile = bp.Profile(name="A <&> B", tagline="x", challenge=make_challenge())
         for theme in bp.THEMES:
-            self.assert_valid_svg(bp.render_header_svg(profile, date(2026, 12, 5), theme))
-            self.assert_valid_svg(bp.render_stats_svg(self.stats, theme))
-            self.assert_valid_svg(bp.render_languages_svg(self.stats, theme))
+            ET.fromstring(bp.render_header_svg(profile, date(2026, 12, 5), theme))
+        ET.fromstring(bp.render_language_bar_svg(self.stats))
 
     def test_header_fills_one_cell_per_day(self):
         svg = bp.render_header_svg(make_profile(), date(2026, 12, 5), "dark")
         self.assertEqual(svg.count(f'fill="{bp.THEMES["dark"]["accent"]}"/>'), 5)
-        self.assertIn("Day 5 of 30", svg)
+        self.assertEqual(svg.count("<rect"), 30)
 
-    def test_no_animation_in_any_image(self):
-        for theme in bp.THEMES:
-            for svg in (
-                bp.render_header_svg(make_profile(), date(2026, 12, 5), theme),
-                bp.render_stats_svg(self.stats, theme),
-                bp.render_languages_svg(self.stats, theme),
-            ):
-                self.assertNotIn("animation", svg)
-                self.assertNotIn("<animate", svg)
+    def test_images_hold_no_body_text_and_no_animation(self):
+        header = bp.render_header_svg(make_profile(), date(2026, 12, 5), "light")
+        bar = bp.render_language_bar_svg(self.stats)
+        self.assertEqual(header.count("<text"), 1)  # the name only
+        self.assertNotIn("<text", bar)
+        for svg in (header, bar):
+            self.assertNotIn("animation", svg)
+            self.assertNotIn("<animate", svg)
+
+    def test_language_bar_skips_slivers(self):
+        self.assertEqual(bp.render_language_bar_svg(self.stats).count("<rect"), 2)
 
     def test_language_aggregation_skips_notebooks(self):
         repos = [

@@ -15,7 +15,9 @@ Design notes (one line each, so every choice has a reason):
   images read as part of the page; numbers use tabular figures to line up.
 - Motion: none. The page is "live" because its data refreshes, not because
   anything moves.
-- Motif: the row of 30 day cells, shared by the header and nothing else.
+- Motif: the row of 30 day cells under the name.
+- Text: all words and numbers live in the README, never inside an image, so they
+  wrap on a phone instead of shrinking with the picture.
 """
 
 from __future__ import annotations
@@ -54,7 +56,6 @@ THEMES: dict[str, dict[str, str]] = {
         "muted": "#9198a1",
         "accent": "#f0883e",
         "empty": "#151b23",
-        "gap": "#0d1117",
     },
     "light": {
         "bg": "#ffffff",
@@ -63,7 +64,6 @@ THEMES: dict[str, dict[str, str]] = {
         "muted": "#59636e",
         "accent": "#bc4c00",
         "empty": "#f6f8fa",
-        "gap": "#ffffff",
     },
 }
 
@@ -301,13 +301,41 @@ def render_feature_log(challenge: Challenge) -> str:
     return "\n".join(rows)
 
 
-def render_project_line(challenge: Challenge) -> str:
-    if not challenge.project_name:
-        return "**Project:** not chosen yet."
-    name = escape(challenge.project_name)
-    if challenge.project_repo:
-        name = f"[{name}]({challenge.project_repo})"
-    return f"**Project:** {name}"
+def challenge_status(challenge: Challenge, today: date) -> str:
+    n = challenge.length_days
+    if today < challenge.start:
+        return f"Starts in {(challenge.start - today).days} days"
+    if today >= date.fromordinal(challenge.start.toordinal() + n):
+        return f"Finished, {n} of {n} days"
+    return f"Day {challenge.day(today)} of {n}"
+
+
+def render_status_line(challenge: Challenge, today: date) -> str:
+    """One markdown line under the header; text lives in markdown so it wraps on phones."""
+    if challenge.project_name:
+        project = challenge.project_name.replace("[", "").replace("]", "")
+        if challenge.project_repo:
+            project = f"[{project}]({challenge.project_repo})"
+    else:
+        project = "project not chosen yet"
+    shipped = challenge.shipped()
+    return f"**{challenge_status(challenge, today)}** · {project} · {shipped} feature{'s' if shipped != 1 else ''} shipped"
+
+
+def render_stats_line(stats: ProfileStats) -> str:
+    return (
+        f"{stats.contributions_year:,} contributions in the last year · "
+        f"{stats.public_repos} public repositories · "
+        f"{stats.current_streak}-day streak right now (longest this year: {stats.longest_streak})"
+    )
+
+
+def render_languages_line(stats: ProfileStats) -> str:
+    total = sum(lang.size for lang in stats.languages)
+    if not total:
+        return "No public code yet."
+    parts = [f"{lang.name} {lang.size / total * 100:.0f}%" for lang in stats.languages if lang.size / total >= 0.005]
+    return "Languages in public code, by size: " + ", ".join(parts) + ". Notebooks left out."
 
 
 def replace_section(text: str, name: str, content: str) -> str:
@@ -318,41 +346,15 @@ def replace_section(text: str, name: str, content: str) -> str:
 
 
 # --------------------------------------------------------------------------- #
-# SVG images
+# SVG images (shapes only: any text lives in the README so it wraps on phones)
 # --------------------------------------------------------------------------- #
-def _svg(width: int, height: int, t: dict[str, str], title: str, inner: str) -> str:
-    style = (
-        f"<style>text {{ font-family: {FONT}; }} "
-        f".num {{ font-variant-numeric: tabular-nums; }}</style>"
-    )
-    return (
-        f'<svg xmlns="http://www.w3.org/2000/svg" width="{width}" height="{height}" '
-        f'viewBox="0 0 {width} {height}" role="img" aria-label="{escape(title)}">\n'
-        f"<title>{escape(title)}</title>\n{style}\n"
-        f'<rect x="0.5" y="0.5" width="{width - 1}" height="{height - 1}" rx="10" '
-        f'fill="{t["bg"]}" stroke="{t["border"]}"/>\n{inner}\n</svg>\n'
-    )
-
-
-def challenge_status(challenge: Challenge, today: date) -> str:
-    n = challenge.length_days
-    if today < challenge.start:
-        return f"Starts in {(challenge.start - today).days} days"
-    if today >= date.fromordinal(challenge.start.toordinal() + n):
-        return f"Finished, {n} of {n} days"
-    return f"Day {challenge.day(today)} of {n}"
-
-
 def render_header_svg(profile: Profile, today: date, theme: str) -> str:
+    """The name and the 30 day cells. Both stay legible when GitHub scales the image to a phone."""
     t = THEMES[theme]
     ch = profile.challenge
-    width, height = 1000, 232
+    width, height = 1000, 150
     day = ch.day(today)
-    status = challenge_status(ch, today)
-    project = ch.project_name or "project not chosen yet"
-    shipped = ch.shipped()
-
-    cell, gap, x0, y0 = 22, 6, 40, 172
+    cell, gap, x0, y0 = 22, 6, 0, 104
     cells = []
     for i in range(ch.length_days):
         x = x0 + i * (cell + gap)
@@ -363,71 +365,36 @@ def render_header_svg(profile: Profile, today: date, theme: str) -> str:
                 f'<rect x="{x + .5}" y="{y0 + .5}" width="{cell - 1}" height="{cell - 1}" rx="4" '
                 f'fill="{t["empty"]}" stroke="{t["border"]}"/>'
             )
+    title = f"{profile.name}. {challenge_status(ch, today)}, one cell per day."
+    return (
+        f'<svg xmlns="http://www.w3.org/2000/svg" width="{width}" height="{height}" '
+        f'viewBox="0 0 {width} {height}" role="img" aria-label="{escape(title)}">\n'
+        f"<title>{escape(title)}</title>\n"
+        f'<text x="-3" y="66" font-family="{FONT}" font-size="64" font-weight="700" '
+        f'fill="{t["text"]}">{escape(profile.name)}</text>\n'
+        f"<g>{''.join(cells)}</g>\n</svg>\n"
+    )
 
-    inner = f"""
-<text x="40" y="76" font-size="40" font-weight="700" fill="{t['text']}">{escape(profile.name)}</text>
-<text x="40" y="112" font-size="18" fill="{t['muted']}">{escape(profile.tagline)}</text>
-<text x="40" y="158" font-size="15" fill="{t['muted']}"><tspan class="num" font-weight="600" fill="{t['accent']}">{escape(status)}</tspan>  ·  {escape(project)}  ·  <tspan class="num">{shipped}</tspan> feature{'s' if shipped != 1 else ''} shipped</text>
-<g>{''.join(cells)}</g>
-"""
-    title = f"{profile.name}. {profile.tagline} {status}."
-    return _svg(width, height, t, title, inner)
 
-
-def render_stats_svg(stats: ProfileStats, theme: str) -> str:
-    t = THEMES[theme]
-    width, height = 410, 176
-    items = [
-        ("contributions in the last year", stats.contributions_year),
-        ("public repositories", stats.public_repos),
-        ("day streak right now", stats.current_streak),
-        ("longest streak this year", stats.longest_streak),
-    ]
-    cells = []
-    for i, (label, value) in enumerate(items):
-        col, row = i % 2, i // 2
-        x, y = 28 + col * 190, 80 + row * 64
-        cells.append(
-            f'<text class="num" x="{x}" y="{y}" font-size="28" font-weight="600" fill="{t["text"]}">{value:,}</text>'
-            f'<text x="{x}" y="{y + 20}" font-size="13" fill="{t["muted"]}">{escape(label)}</text>'
+def render_language_bar_svg(stats: ProfileStats) -> str:
+    """A text-free stacked bar in GitHub's linguist colours; gaps are left empty, so it suits both themes."""
+    width, height, gap = 1000, 12, 4
+    total = sum(lang.size for lang in stats.languages)
+    langs = [lang for lang in stats.languages if total and lang.size / total >= 0.005]
+    usable = width - gap * max(0, len(langs) - 1)
+    rects, cursor = [], 0.0
+    for lang in langs:
+        seg_w = usable * lang.size / sum(l.size for l in langs)
+        rects.append(
+            f'<rect x="{cursor:.1f}" y="0" width="{seg_w:.1f}" height="{height}" rx="3" fill="{escape(lang.color)}"/>'
         )
-    inner = f'<text x="28" y="36" font-size="14" font-weight="600" fill="{t["text"]}">Public activity</text>\n' + "\n".join(cells)
-    return _svg(width, height, t, "Public GitHub activity", inner)
-
-
-def render_languages_svg(stats: ProfileStats, theme: str) -> str:
-    t = THEMES[theme]
-    width, height = 410, 176
-    total = sum(lang.size for lang in stats.languages) or 1
-    bar_x, bar_y, bar_w, bar_h = 28, 52, width - 56, 10
-    segments, legend, cursor = [], [], 0.0
-    for i, lang in enumerate(stats.languages):
-        share = lang.size / total
-        seg_w = bar_w * share
-        # Language colours are GitHub's linguist colours, which readers already know.
-        segments.append(
-            f'<rect x="{bar_x + cursor:.1f}" y="{bar_y}" width="{seg_w:.1f}" height="{bar_h}" fill="{escape(lang.color)}"/>'
-        )
-        cursor += seg_w
-        if 0 < i:  # a thin gap keeps neighbours with similar colours apart
-            segments.append(f'<rect x="{bar_x + cursor - seg_w - 1:.1f}" y="{bar_y}" width="2" height="{bar_h}" fill="{t["gap"]}"/>')
-        col, row = i % 2, i // 2
-        x, y = 28 + col * 190, 92 + row * 24
-        legend.append(
-            f'<circle cx="{x + 5}" cy="{y - 4}" r="5" fill="{escape(lang.color)}"/>'
-            f'<text x="{x + 16}" y="{y}" font-size="13" fill="{t["text"]}">{escape(lang.name)}</text>'
-            f'<text class="num" x="{x + 168}" y="{y}" font-size="13" fill="{t["muted"]}" text-anchor="end">{share * 100:.1f}%</text>'
-        )
-    if not stats.languages:
-        legend.append(f'<text x="28" y="92" font-size="13" fill="{t["muted"]}">No public code yet</text>')
-    inner = f"""
-<text x="28" y="36" font-size="14" font-weight="600" fill="{t['text']}">Languages in public code</text>
-<clipPath id="r"><rect x="{bar_x}" y="{bar_y}" width="{bar_w}" height="{bar_h}" rx="5"/></clipPath>
-<g clip-path="url(#r)"><rect x="{bar_x}" y="{bar_y}" width="{bar_w}" height="{bar_h}" fill="{t['empty']}"/>{''.join(segments)}</g>
-{''.join(legend)}
-<text x="28" y="{height - 16}" font-size="12" fill="{t['muted']}">By code size. Notebooks left out.</text>
-"""
-    return _svg(width, height, t, "Languages in public code", inner)
+        cursor += seg_w + gap
+    label = render_languages_line(stats)
+    return (
+        f'<svg xmlns="http://www.w3.org/2000/svg" width="{width}" height="{height}" '
+        f'viewBox="0 0 {width} {height}" role="img" aria-label="{escape(label)}">\n'
+        f"<title>{escape(label)}</title>\n{''.join(rects)}\n</svg>\n"
+    )
 
 
 # --------------------------------------------------------------------------- #
@@ -458,21 +425,25 @@ def main(argv: list[str] | None = None) -> int:
 
     changed = []
     out = ROOT / "assets" / "generated"
-    for theme in THEMES:
-        for name, svg in (
-            (f"header-{theme}.svg", render_header_svg(profile, args.today, theme)),
-            (f"stats-{theme}.svg", render_stats_svg(stats, theme)),
-            (f"languages-{theme}.svg", render_languages_svg(stats, theme)),
-        ):
-            if write_if_changed(out / name, svg):
-                changed.append(name)
+    images = {f"header-{theme}.svg": render_header_svg(profile, args.today, theme) for theme in THEMES}
+    images["languages.svg"] = render_language_bar_svg(stats)
+    for name, svg in images.items():
+        if write_if_changed(out / name, svg):
+            changed.append(name)
 
     readme_path = ROOT / "README.md"
     readme = readme_path.read_text(encoding="utf-8")
-    readme = replace_section(readme, "PROJECT", render_project_line(profile.challenge))
-    readme = replace_section(readme, "CHALLENGE_LOG", render_feature_log(profile.challenge))
-    readme = replace_section(readme, "ACTIVITY", "\n".join(activity))
-    readme = replace_section(readme, "UPDATED", f"<sub>Refreshed {args.today.isoformat()} by a GitHub Action in this repo.</sub>")
+    sections = {
+        "TAGLINE": profile.tagline,
+        "STATUS": render_status_line(profile.challenge, args.today),
+        "CHALLENGE_LOG": render_feature_log(profile.challenge),
+        "STATS": render_stats_line(stats),
+        "LANGUAGES": render_languages_line(stats),
+        "ACTIVITY": "\n".join(activity),
+        "UPDATED": f"<sub>Refreshed {args.today.isoformat()} by a GitHub Action in this repo.</sub>",
+    }
+    for name, content in sections.items():
+        readme = replace_section(readme, name, content)
     if write_if_changed(readme_path, readme):
         changed.append("README.md")
 

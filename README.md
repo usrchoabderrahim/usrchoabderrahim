@@ -1,7 +1,15 @@
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="assets/generated/header-dark.svg">
-  <img src="assets/generated/header-light.svg" alt="Abderrahim Chokri. I build LLM applications. Through December 2026, one app in public, with a 30-day progress tracker." width="100%">
+  <img src="assets/generated/header-light.svg" alt="Abderrahim Chokri, with a row of 30 cells: one filled for each day of the December build so far." width="100%">
 </picture>
+
+<!-- TAGLINE:START -->
+I build LLM applications. Through December 2026, one app in public, feature by feature.
+<!-- TAGLINE:END -->
+
+<!-- STATUS:START -->
+**Day 1 of 30** · project not chosen yet · 0 features shipped
+<!-- STATUS:END -->
 
 I'm a Master's student in Artificial Intelligence and Digital Computing. I started out in full-stack and mobile work (React, Vue, Next.js, Laravel, Flutter). These days I work on retrieval, agents, and the tests and CI that keep them working.
 
@@ -10,10 +18,6 @@ You can also find me on [LinkedIn](https://linkedin.com/in/abderrahim-chokri-320
 ## The December build
 
 Each feature of this month's app gets planned, tested and merged on its own, and lands in this log when it ships.
-
-<!-- PROJECT:START -->
-**Project:** not chosen yet.
-<!-- PROJECT:END -->
 
 <!-- CHALLENGE_LOG:START -->
 Nothing shipped yet. Day 1 is for choosing the project and planning its first feature.
@@ -43,16 +47,15 @@ It answers questions about Moroccan law and regulations written in French. It se
 
 ## Activity
 
-<p>
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="assets/generated/stats-dark.svg">
-  <img src="assets/generated/stats-light.svg" alt="Public GitHub activity: contributions, repositories and streaks" width="49%">
-</picture>
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="assets/generated/languages-dark.svg">
-  <img src="assets/generated/languages-light.svg" alt="Share of each language in public code" width="49%">
-</picture>
-</p>
+<!-- STATS:START -->
+237 contributions in the last year · 12 public repositories · 9-day streak right now (longest this year: 9)
+<!-- STATS:END -->
+
+<img src="assets/generated/languages.svg" alt="Bar showing the share of each language in public code" width="100%">
+
+<!-- LANGUAGES:START -->
+Languages in public code, by size: Python 59%, TypeScript 32%, HTML 8%, CSS 1%. Notebooks left out.
+<!-- LANGUAGES:END -->
 
 Recent public work:
 
