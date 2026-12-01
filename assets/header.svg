@@ -17,9 +17,9 @@
       <stop offset="0" stop-color="#a371f7" stop-opacity=".9"/>
       <stop offset="1" stop-color="#a371f7" stop-opacity="0"/>
     </radialGradient>
-    <clipPath id="c0"><rect x="48" y="150" height="36" width="0"><animate attributeName="width" dur="12s" repeatCount="indefinite" keyTimes="0;.1;.283;.316;1" values="0;340;340;0;0"/></rect></clipPath>
-    <clipPath id="c1"><rect x="48" y="150" height="36" width="0"><animate attributeName="width" dur="12s" repeatCount="indefinite" keyTimes="0;.333;.45;.616;.65;1" values="0;0;420;420;0;0"/></rect></clipPath>
-    <clipPath id="c2"><rect x="48" y="150" height="36" width="0"><animate attributeName="width" dur="12s" repeatCount="indefinite" keyTimes="0;.667;.8;.95;.983;1" values="0;0;550;550;0;0"/></rect></clipPath>
+    <clipPath id="c0"><rect x="48" y="150" height="36" width="0"><animate attributeName="width" dur="12s" repeatCount="indefinite" keyTimes="0;.1;.283;.316;1" values="0;338;338;0;0"/></rect></clipPath>
+    <clipPath id="c1"><rect x="48" y="150" height="36" width="0"><animate attributeName="width" dur="12s" repeatCount="indefinite" keyTimes="0;.333;.45;.616;.65;1" values="0;0;413;413;0;0"/></rect></clipPath>
+    <clipPath id="c2"><rect x="48" y="150" height="36" width="0"><animate attributeName="width" dur="12s" repeatCount="indefinite" keyTimes="0;.667;.8;.95;.983;1" values="0;0;533;533;0;0"/></rect></clipPath>
   </defs>
   <style>
     .mono { font-family: ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, monospace; }
@@ -47,15 +47,15 @@
   <text class="sans name in" x="46" y="120" style="animation-delay:.15s">Abderrahim Chokri</text>
 
   <g class="mono typed">
-    <text x="48" y="176" clip-path="url(#c0)"><tspan fill="#7ee787">›</tspan> AI engineer in the making</text>
-    <text x="48" y="176" clip-path="url(#c1)"><tspan fill="#7ee787">›</tspan> building LLM apps, RAG &amp; agents</text>
-    <text x="48" y="176" clip-path="url(#c2)"><tspan fill="#7ee787">›</tspan> shipping one feature at a time, in public</text>
+    <text x="48" y="176" clip-path="url(#c0)" textLength="330" lengthAdjust="spacingAndGlyphs"><tspan fill="#7ee787">›</tspan> AI engineer in the making</text>
+    <text x="48" y="176" clip-path="url(#c1)" textLength="405" lengthAdjust="spacingAndGlyphs"><tspan fill="#7ee787">›</tspan> building LLM apps, RAG &amp; agents</text>
+    <text x="48" y="176" clip-path="url(#c2)" textLength="525" lengthAdjust="spacingAndGlyphs"><tspan fill="#7ee787">›</tspan> shipping one feature at a time, in public</text>
   </g>
   <g class="caret">
     <rect y="158" width="11" height="22" fill="#a371f7" x="48">
       <animate attributeName="x" dur="12s" repeatCount="indefinite"
         keyTimes="0;.1;.283;.316;.333;.45;.616;.65;.667;.8;.95;.983;1"
-        values="48;388;388;48;48;468;468;48;48;598;598;48;48"/>
+        values="48;386;386;48;48;461;461;48;48;581;581;48;48"/>
     </rect>
   </g>
 
