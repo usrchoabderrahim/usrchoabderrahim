@@ -1,0 +1,13 @@
+{
+  "name": "Abderrahim Chokri",
+  "tagline": "I build LLM applications. Through December 2026, one app in public, feature by feature.",
+  "challenge": {
+    "start_date": "2026-12-01",
+    "length_days": 30,
+    "project": {
+      "name": null,
+      "repo": null
+    },
+    "features": []
+  }
+}

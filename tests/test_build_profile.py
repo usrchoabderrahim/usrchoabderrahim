@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import re
 import sys
 import unittest
 import xml.etree.ElementTree as ET
@@ -14,17 +15,13 @@ import build_profile as bp  # noqa: E402
 
 
 def make_challenge(**overrides):
-    base = dict(
-        title="30-Day AI Engineer Challenge",
-        start=date(2026, 12, 1),
-        length_days=30,
-        project_name="Demo",
-        project_repo=None,
-        pitch="pitch",
-        features=(),
-    )
+    base = dict(start=date(2026, 12, 1), length_days=30, project_name=None, project_repo=None, features=())
     base.update(overrides)
     return bp.Challenge(**base)
+
+
+def make_profile(**challenge_overrides):
+    return bp.Profile(name="Test Name", tagline="A tagline", challenge=make_challenge(**challenge_overrides))
 
 
 def days_from(start: date, counts: list[int]) -> list[tuple[date, int]]:
@@ -36,8 +33,7 @@ class StreakTests(unittest.TestCase):
         self.assertEqual(bp.compute_streaks([], date(2026, 12, 1)), (0, 0))
 
     def test_current_streak_ends_today(self):
-        start = date(2026, 11, 25)
-        days = days_from(start, [1, 0, 2, 3, 1, 4, 1])  # last day = Dec 1
+        days = days_from(date(2026, 11, 25), [1, 0, 2, 3, 1, 4, 1])  # last day = Dec 1
         self.assertEqual(bp.compute_streaks(days, date(2026, 12, 1)), (5, 5))
 
     def test_empty_today_does_not_break_streak(self):
@@ -61,22 +57,35 @@ class ChallengeTests(unittest.TestCase):
         self.assertEqual(c.day(date(2026, 12, 15)), 15)
         self.assertEqual(c.day(date(2027, 3, 1)), 30)
 
+    def test_status_text(self):
+        c = make_challenge()
+        self.assertEqual(bp.challenge_status(c, date(2026, 11, 28)), "Starts in 3 days")
+        self.assertEqual(bp.challenge_status(c, date(2026, 12, 1)), "Day 1 of 30")
+        self.assertEqual(bp.challenge_status(c, date(2026, 12, 30)), "Day 30 of 30")
+        self.assertEqual(bp.challenge_status(c, date(2026, 12, 31)), "Finished, 30 of 30 days")
+
     def test_shipped_counts_only_shipped(self):
         c = make_challenge(features=({"status": "shipped"}, {"status": "building"}, {"status": "shipped"}))
         self.assertEqual(c.shipped(), 2)
 
     def test_load_reads_repo_config(self):
-        c = bp.Challenge.load(bp.ROOT / "challenge.json")
-        self.assertGreater(c.length_days, 0)
+        profile = bp.Profile.load(bp.ROOT / "profile.json")
+        self.assertTrue(profile.name)
+        self.assertGreater(profile.challenge.length_days, 0)
 
     def test_feature_log_escapes_pipes(self):
         c = make_challenge(features=({"name": "a | b", "status": "shipped", "date": "2026-12-02"},))
         log = bp.render_feature_log(c)
         self.assertIn("a \\| b", log)
-        self.assertIn("✅ shipped", log)
+        self.assertIn("| shipped |", log)
 
     def test_feature_log_empty(self):
-        self.assertIn("No features yet", bp.render_feature_log(make_challenge()))
+        self.assertIn("Nothing shipped yet", bp.render_feature_log(make_challenge()))
+
+    def test_project_line(self):
+        self.assertIn("not chosen yet", bp.render_project_line(make_challenge()))
+        line = bp.render_project_line(make_challenge(project_name="DocQA", project_repo="https://github.com/u/docqa"))
+        self.assertIn("[DocQA](https://github.com/u/docqa)", line)
 
 
 class EventTests(unittest.TestCase):
@@ -93,12 +102,12 @@ class EventTests(unittest.TestCase):
         ]
         lines = bp.summarize_events(events)
         self.assertEqual(len(lines), 2)
-        self.assertIn("Pushed 3 commits to", lines[0])
+        self.assertEqual(lines[0], "- 2026-12-01 · Pushed 3 commits to [app](https://github.com/usrchoabderrahim/app)")
         self.assertIn("Created", lines[1])
 
     def test_push_without_size(self):
         lines = bp.summarize_events([self.event("PushEvent")])
-        self.assertIn("Pushed [app]", lines[0])
+        self.assertIn("Pushed to [app]", lines[0])
 
     def test_closed_unmerged_pr_is_skipped(self):
         events = [self.event("PullRequestEvent", action="closed", number=4, pull_request={"merged": False})]
@@ -110,30 +119,32 @@ class EventTests(unittest.TestCase):
 
 
 class ReadmeTests(unittest.TestCase):
+    readme = (bp.ROOT / "README.md").read_text(encoding="utf-8")
+
     def test_replace_section(self):
         text = "a\n<!-- X:START -->\nold\n<!-- X:END -->\nb"
         self.assertEqual(bp.replace_section(text, "X", "new"), "a\n<!-- X:START -->\nnew\n<!-- X:END -->\nb")
 
     def test_replace_section_handles_backslashes(self):
-        text = "<!-- X:START --><!-- X:END -->"
-        self.assertIn(r"a \| b", bp.replace_section(text, "X", r"a \| b"))
+        self.assertIn(r"a \| b", bp.replace_section("<!-- X:START --><!-- X:END -->", "X", r"a \| b"))
 
     def test_missing_markers_raise(self):
         with self.assertRaises(ValueError):
             bp.replace_section("nothing here", "X", "new")
 
     def test_readme_has_all_markers(self):
-        readme = (bp.ROOT / "README.md").read_text(encoding="utf-8")
-        for name in ("CHALLENGE_LOG", "ACTIVITY", "UPDATED"):
-            self.assertIn(f"<!-- {name}:START -->", readme)
-            self.assertIn(f"<!-- {name}:END -->", readme)
+        for name in ("PROJECT", "CHALLENGE_LOG", "ACTIVITY", "UPDATED"):
+            self.assertIn(f"<!-- {name}:START -->", self.readme)
+            self.assertIn(f"<!-- {name}:END -->", self.readme)
+
+    def test_readme_has_no_em_dash_or_emoji(self):
+        self.assertNotIn("—", self.readme)
+        self.assertIsNone(re.search(r"[\U0001F300-\U0001FAFF☀-➿]", self.readme))
 
 
 class SvgTests(unittest.TestCase):
     stats = bp.ProfileStats(
         public_repos=12,
-        followers=5,
-        stars=3,
         contributions_year=420,
         current_streak=4,
         longest_streak=9,
@@ -144,18 +155,27 @@ class SvgTests(unittest.TestCase):
         root = ET.fromstring(svg)
         self.assertTrue(root.tag.endswith("svg"))
 
-    def test_all_cards_are_valid_xml_in_both_themes(self):
-        challenge = make_challenge(project_name="RAG <&> agents", pitch="a & b")
+    def test_all_images_are_valid_xml_in_both_themes(self):
+        profile = bp.Profile(name="A <&> B", tagline="x & y", challenge=make_challenge(project_name="RAG <&> agents"))
         for theme in bp.THEMES:
-            self.assert_valid_svg(bp.render_challenge_svg(challenge, date(2026, 12, 5), theme))
+            self.assert_valid_svg(bp.render_header_svg(profile, date(2026, 12, 5), theme))
             self.assert_valid_svg(bp.render_stats_svg(self.stats, theme))
             self.assert_valid_svg(bp.render_languages_svg(self.stats, theme))
 
-    def test_challenge_headlines(self):
-        c = make_challenge()
-        self.assertIn("Starts in 3 days", bp.render_challenge_svg(c, date(2026, 11, 28), "dark"))
-        self.assertIn("Day 5 / 30", bp.render_challenge_svg(c, date(2026, 12, 5), "dark"))
-        self.assertIn("Completed", bp.render_challenge_svg(c, date(2027, 1, 15), "dark"))
+    def test_header_fills_one_cell_per_day(self):
+        svg = bp.render_header_svg(make_profile(), date(2026, 12, 5), "dark")
+        self.assertEqual(svg.count(f'fill="{bp.THEMES["dark"]["accent"]}"/>'), 5)
+        self.assertIn("Day 5 of 30", svg)
+
+    def test_no_animation_in_any_image(self):
+        for theme in bp.THEMES:
+            for svg in (
+                bp.render_header_svg(make_profile(), date(2026, 12, 5), theme),
+                bp.render_stats_svg(self.stats, theme),
+                bp.render_languages_svg(self.stats, theme),
+            ):
+                self.assertNotIn("animation", svg)
+                self.assertNotIn("<animate", svg)
 
     def test_language_aggregation_skips_notebooks(self):
         repos = [
@@ -165,8 +185,7 @@ class SvgTests(unittest.TestCase):
             ]}},
             {"languages": {"edges": [{"size": 5, "node": {"name": "Python", "color": "#3572A5"}}]}},
         ]
-        langs = bp.aggregate_languages(repos)
-        self.assertEqual([(l.name, l.size) for l in langs], [("Python", 15)])
+        self.assertEqual([(lang.name, lang.size) for lang in bp.aggregate_languages(repos)], [("Python", 15)])
 
 
 if __name__ == "__main__":
