@@ -1,49 +1,90 @@
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="assets/generated/header-dark.svg">
-  <img src="assets/generated/header-light.svg" alt="Abderrahim Chokri, with a row of 30 cells: one filled for each day of the December build so far." width="100%">
+  <source media="(prefers-color-scheme: dark) and (max-width: 600px)" srcset="assets/generated/hero-dark-phone.svg">
+  <source media="(max-width: 600px)" srcset="assets/generated/hero-light-phone.svg">
+  <source media="(prefers-color-scheme: dark)" srcset="assets/generated/hero-dark.svg">
+  <img src="assets/generated/hero-light.svg" alt="Abderrahim Chokri. AI engineer working on LLM apps, RAG and agents. I design, build and ship LLM systems end to end: data, retrieval, agents, evaluation and the app around them." width="100%">
 </picture>
 
-<!-- TAGLINE:START -->
-I build LLM applications. Through December 2026, one app in public, feature by feature.
-<!-- TAGLINE:END -->
+## About
 
-<!-- STATUS:START -->
-**Day 1 of 30** · project not chosen yet · 0 features shipped
-<!-- STATUS:END -->
+- Master's student in Artificial Intelligence and Digital Computing.
+- I started in full-stack and mobile (React, Vue, Next.js, Laravel, Flutter), so I ship the whole product: the model, the API around it and the interface people use.
+- I work on LLM applications: retrieval, agents, evaluation, and the checks that make an answer trustworthy.
+- [LinkedIn](https://linkedin.com/in/abderrahim-chokri-320134342)
 
-I'm a Master's student in Artificial Intelligence and Digital Computing. I started out in full-stack and mobile work (React, Vue, Next.js, Laravel, Flutter). These days I work on retrieval, agents, and the tests and CI that keep them working.
+## Shipping
 
-You can also find me on [LinkedIn](https://linkedin.com/in/abderrahim-chokri-320134342).
+<picture>
+  <source media="(prefers-color-scheme: dark) and (max-width: 600px)" srcset="assets/generated/shipping-dark-phone.svg">
+  <source media="(max-width: 600px)" srcset="assets/generated/shipping-light-phone.svg">
+  <source media="(prefers-color-scheme: dark)" srcset="assets/generated/shipping-dark.svg">
+  <img src="assets/generated/shipping-light.svg" alt="Shipping activity over the last 30 days: commits, pull requests, repositories and active days, with one cell per day." width="100%">
+</picture>
 
-## The December build
+<!-- SHIPPING_LOG:START -->
+Every feature I ship from here on is listed here, with its pull request.
+<!-- SHIPPING_LOG:END -->
 
-Each feature of this month's app gets planned, tested and merged on its own, and lands in this log when it ships.
+## Featured work
 
-<!-- CHALLENGE_LOG:START -->
-Nothing shipped yet. Day 1 is for choosing the project and planning its first feature.
-<!-- CHALLENGE_LOG:END -->
+<table>
+<tr>
+<td width="50%" valign="top">
 
-## Projects
+<a href="https://github.com/usrchoabderrahim/french-law-agentic-rag"><img src="assets/shots/juris-ai.webp" alt="Juris AI: the agent's steps appear one by one while it searches the legal corpus." width="100%"></a>
 
-### [Agentic RAG legal assistant](https://github.com/usrchoabderrahim/french-law-agentic-rag)
+### [Juris AI](https://github.com/usrchoabderrahim/french-law-agentic-rag)
 
-It answers questions about Moroccan law and regulations written in French. It searches a corpus of legal texts, checks that the passages it found support the answer, cites them, and says so when it finds nothing. Retrieval combines BM25 and vector search with a reranker, and an agent graph runs the search, verification and citation checks. The backend is Django REST Framework with Celery, the frontend React and TypeScript, with pytest and CI. Built with four teammates.
+Agentic RAG assistant for Moroccan law and regulations written in French. Every claim points to its source passage, and when the evidence is thin it says so. Eight-step agent graph: four LLM steps and four code checks, including a verifier that keeps a sub-answer only when 80% of it is backed by the cited passages.
 
-**Also on GitHub**
+`Agentic RAG` `BM25 + vectors + reranker` `Django REST + Celery` `React + TypeScript` `180 pytest tests`
 
-- [My Classroom](https://github.com/usrchoabderrahim/my-classroom): pick a topic or upload a PDF, and an AI teacher runs a short lesson with two AI classmates who ask questions alongside you.
-- [Deepfake detection](https://github.com/usrchoabderrahim/DeepFakeDetection): a notebook that tests frequency features (FFT) with a Vision Transformer, in PyTorch and timm.
-- [Accident severity](https://github.com/usrchoabderrahim/accident-severity-ai): early work on France's 2024 road-accident data, toward a model that predicts how serious a crash is.
+<sub>Team project with four teammates. Screenshot: frontend on its mock backend.</sub>
 
-## Tools I use
+</td>
+<td width="50%" valign="top">
 
-| Area | Tools |
+<a href="https://github.com/usrchoabderrahim/my-classroom"><img src="assets/shots/my-classroom.webp" alt="My Classroom: the AI teacher and two AI classmates above the lesson setup form." width="100%"></a>
+
+### [My Classroom](https://github.com/usrchoabderrahim/my-classroom)
+
+An AI classroom for any topic, PDF or project idea. A teacher agent plans the lesson and teaches it part by part, checking each answer, while two AI classmates with their own personalities join in. Every message shows the model that answered and its token estimate, and lessons are saved to a private GitHub repo.
+
+`multi-agent personas` `lesson planning` `PDF input` `voice` `token tracking`
+
+</td>
+</tr>
+<tr>
+<td width="50%" valign="top">
+
+### [Deepfake detection](https://github.com/usrchoabderrahim/DeepFakeDetection)
+
+Spotting fake images with frequency features (FFT) fed to a Vision Transformer.
+
+`PyTorch` `timm` `ViT` `FFT features`
+
+</td>
+<td width="50%" valign="top">
+
+### [Accident severity](https://github.com/usrchoabderrahim/accident-severity-ai)
+
+Predicting how serious a road accident is from France's 2024 accident records. In progress.
+
+`PyTorch` `pandas` `Kaggle`
+
+</td>
+</tr>
+</table>
+
+## Toolbox
+
+| Area | Stack |
 |---|---|
-| Machine learning | Python, PyTorch, NumPy, pandas, scikit-learn, Matplotlib, Jupyter |
-| LLMs and retrieval | sentence-transformers, Qdrant, Chroma, BM25 hybrid search, reranking, agent graphs |
-| Backend | Django and DRF, FastAPI, Celery, PostgreSQL, Supabase, Firebase, Laravel |
-| Frontend and mobile | TypeScript, React, Next.js, Vue, Flutter |
-| Shipping | Git, GitHub Actions, pytest |
+| **AI and ML** | ![Python](https://img.shields.io/badge/Python-3776AB?style=flat-square&logo=python&logoColor=white) ![PyTorch](https://img.shields.io/badge/PyTorch-EE4C2C?style=flat-square&logo=pytorch&logoColor=white) ![NumPy](https://img.shields.io/badge/NumPy-013243?style=flat-square&logo=numpy&logoColor=white) ![pandas](https://img.shields.io/badge/pandas-150458?style=flat-square&logo=pandas&logoColor=white) ![scikit-learn](https://img.shields.io/badge/scikit--learn-F7931E?style=flat-square&logo=scikitlearn&logoColor=white) ![Jupyter](https://img.shields.io/badge/Jupyter-F37626?style=flat-square&logo=jupyter&logoColor=white) |
+| **LLMs and retrieval** | ![sentence-transformers](https://img.shields.io/badge/sentence--transformers-0f766e?style=flat-square) ![Qdrant](https://img.shields.io/badge/Qdrant-DC244C?style=flat-square) ![Chroma](https://img.shields.io/badge/Chroma-0f766e?style=flat-square) ![BM25](https://img.shields.io/badge/BM25%20hybrid%20search-0f766e?style=flat-square) ![Agents](https://img.shields.io/badge/agent%20graphs-0f766e?style=flat-square) |
+| **Backend** | ![Django](https://img.shields.io/badge/Django%20REST-092E20?style=flat-square&logo=django&logoColor=white) ![FastAPI](https://img.shields.io/badge/FastAPI-009688?style=flat-square&logo=fastapi&logoColor=white) ![Celery](https://img.shields.io/badge/Celery-37814A?style=flat-square&logo=celery&logoColor=white) ![PostgreSQL](https://img.shields.io/badge/PostgreSQL-4169E1?style=flat-square&logo=postgresql&logoColor=white) ![Supabase](https://img.shields.io/badge/Supabase-3ECF8E?style=flat-square&logo=supabase&logoColor=white) ![Firebase](https://img.shields.io/badge/Firebase-DD2C00?style=flat-square&logo=firebase&logoColor=white) |
+| **Frontend and mobile** | ![TypeScript](https://img.shields.io/badge/TypeScript-3178C6?style=flat-square&logo=typescript&logoColor=white) ![React](https://img.shields.io/badge/React-20232A?style=flat-square&logo=react&logoColor=61DAFB) ![Next.js](https://img.shields.io/badge/Next.js-000000?style=flat-square&logo=nextdotjs&logoColor=white) ![Vue](https://img.shields.io/badge/Vue-4FC08D?style=flat-square&logo=vuedotjs&logoColor=white) ![Flutter](https://img.shields.io/badge/Flutter-02569B?style=flat-square&logo=flutter&logoColor=white) |
+| **Shipping** | ![Git](https://img.shields.io/badge/Git-F05032?style=flat-square&logo=git&logoColor=white) ![GitHub Actions](https://img.shields.io/badge/GitHub%20Actions-2088FF?style=flat-square&logo=githubactions&logoColor=white) ![pytest](https://img.shields.io/badge/pytest-0A9EDC?style=flat-square&logo=pytest&logoColor=white) |
 
 ## Activity
 
@@ -56,6 +97,11 @@ It answers questions about Moroccan law and regulations written in French. It se
 <!-- LANGUAGES:START -->
 Languages in public code, by size: Python 59%, TypeScript 32%, HTML 8%, CSS 1%. Notebooks left out.
 <!-- LANGUAGES:END -->
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/usrchoabderrahim/usrchoabderrahim/output/github-snake-dark.svg">
+  <img src="https://raw.githubusercontent.com/usrchoabderrahim/usrchoabderrahim/output/github-snake.svg" alt="A snake moving across my contribution graph" width="100%">
+</picture>
 
 Recent public work:
 

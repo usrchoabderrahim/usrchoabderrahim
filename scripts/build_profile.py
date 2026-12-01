@@ -8,16 +8,13 @@ Standard library only, so the workflow needs no dependency install. Every
 output is deterministic for a given day and data set, so the scheduled job
 only commits when something actually changed.
 
-Design notes (one line each, so every choice has a reason):
-- Palette: GitHub's own neutrals plus one orange accent, so the profile's marks
-  stand apart from GitHub's blue links and green contribution cells.
-- Type: the system UI stack, the same face GitHub renders the page in, so the
-  images read as part of the page; numbers use tabular figures to line up.
-- Motion: none. The page is "live" because its data refreshes, not because
-  anything moves.
-- Motif: the row of 30 day cells under the name.
-- Text: all words and numbers live in the README, never inside an image, so they
-  wrap on a phone instead of shrinking with the picture.
+Design notes:
+- Palette: GitHub's own neutrals plus one teal accent, with a five-step teal
+  scale for activity cells. Teal stays clear of GitHub's blue links and green graph.
+- Type: the system UI stack GitHub itself uses; tabular figures for numbers.
+- Every image with text has a phone version (served with a max-width media
+  query) so words never shrink below a readable size.
+- Motion lives in the hero only: a signal runs along the pipeline. Nothing else moves.
 """
 
 from __future__ import annotations
@@ -27,10 +24,11 @@ import json
 import os
 import re
 import sys
+import textwrap
 import urllib.error
 import urllib.request
 from dataclasses import dataclass
-from datetime import date, datetime, timezone
+from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 from typing import Any, Iterable
 from xml.sax.saxutils import escape
@@ -38,32 +36,35 @@ from xml.sax.saxutils import escape
 ROOT = Path(__file__).resolve().parent.parent
 API_URL = "https://api.github.com"
 DEFAULT_LOGIN = "usrchoabderrahim"
+WINDOW_DAYS = 30
 
 # Repos left out of stats and activity: the profile repo itself, and a copy of
 # someone else's course that would otherwise dominate the language mix.
 EXCLUDED_REPOS = frozenset({DEFAULT_LOGIN, "ai-engineering-from-scratch"})
 # Notebook JSON (with outputs) dwarfs real source code, so it is left out of
-# the language breakdown. The card says so.
+# the language breakdown. The README says so.
 EXCLUDED_LANGUAGES = frozenset({"Jupyter Notebook"})
 
 FONT = "-apple-system,BlinkMacSystemFont,'Segoe UI','Noto Sans',Helvetica,Arial,sans-serif"
 
-THEMES: dict[str, dict[str, str]] = {
+THEMES: dict[str, dict[str, Any]] = {
     "dark": {
         "bg": "#0d1117",
+        "panel": "#10161d",
         "border": "#30363d",
         "text": "#f0f6fc",
         "muted": "#9198a1",
-        "accent": "#f0883e",
-        "empty": "#151b23",
+        "accent": "#2dd4bf",
+        "scale": ("#151b23", "#0e3b38", "#136b64", "#1ea194", "#2dd4bf"),
     },
     "light": {
         "bg": "#ffffff",
+        "panel": "#f6f8fa",
         "border": "#d1d9e0",
         "text": "#1f2328",
         "muted": "#59636e",
-        "accent": "#bc4c00",
-        "empty": "#f6f8fa",
+        "accent": "#0f766e",
+        "scale": ("#eff2f5", "#b5e6df", "#62c7ba", "#16a393", "#0f766e"),
     },
 }
 
@@ -85,59 +86,56 @@ class ProfileStats:
     current_streak: int
     longest_streak: int
     languages: tuple[Language, ...]
-
-
-@dataclass(frozen=True)
-class Challenge:
-    start: date
-    length_days: int
-    project_name: str | None
-    project_repo: str | None
-    features: tuple[dict[str, Any], ...]
-
-    @classmethod
-    def from_dict(cls, raw: dict[str, Any]) -> "Challenge":
-        project = raw.get("project") or {}
-        return cls(
-            start=date.fromisoformat(raw["start_date"]),
-            length_days=int(raw["length_days"]),
-            project_name=project.get("name"),
-            project_repo=project.get("repo"),
-            features=tuple(raw.get("features") or ()),
-        )
-
-    def day(self, today: date) -> int:
-        """Day number of the challenge, clamped to 0..length_days."""
-        elapsed = (today - self.start).days + 1
-        return max(0, min(self.length_days, elapsed))
-
-    def shipped(self) -> int:
-        return sum(1 for f in self.features if f.get("status") == "shipped")
+    recent_days: tuple[tuple[date, int], ...]  # the last WINDOW_DAYS days, oldest first
+    commits_recent: int
+    pull_requests_recent: int
+    repos_recent: int
 
 
 @dataclass(frozen=True)
 class Profile:
     name: str
+    role: str
     tagline: str
-    challenge: Challenge
+    pipeline: tuple[str, ...]
+    building_name: str | None
+    building_repo: str | None
+    shipping_log: tuple[dict[str, Any], ...]
 
     @classmethod
     def load(cls, path: Path) -> "Profile":
         raw = json.loads(path.read_text(encoding="utf-8"))
-        return cls(name=raw["name"], tagline=raw["tagline"], challenge=Challenge.from_dict(raw["challenge"]))
+        building = raw.get("building") or {}
+        return cls(
+            name=raw["name"],
+            role=raw["role"],
+            tagline=raw["tagline"],
+            pipeline=tuple(raw["pipeline"]),
+            building_name=building.get("name"),
+            building_repo=building.get("repo"),
+            shipping_log=tuple(raw.get("shipping_log") or ()),
+        )
+
+    def shipped_since(self, start: date) -> int:
+        return sum(1 for item in self.shipping_log if date.fromisoformat(item["date"]) >= start)
 
 
 # --------------------------------------------------------------------------- #
 # GitHub API
 # --------------------------------------------------------------------------- #
 GRAPHQL_QUERY = """
-query($login: String!) {
+query($login: String!, $from: DateTime!, $to: DateTime!) {
   user(login: $login) {
-    contributionsCollection {
+    year: contributionsCollection {
       contributionCalendar {
         totalContributions
         weeks { contributionDays { date contributionCount } }
       }
+    }
+    recent: contributionsCollection(from: $from, to: $to) {
+      totalCommitContributions
+      totalPullRequestContributions
+      totalRepositoriesWithContributedCommits
     }
     repositories(ownerAffiliations: OWNER, privacy: PUBLIC, isFork: false, first: 100) {
       nodes {
@@ -173,12 +171,21 @@ def github_request(path: str, token: str, payload: dict[str, Any] | None = None)
         raise RuntimeError(f"GitHub API {exc.code} on {path}: {body}") from exc
 
 
+def window_start(today: date) -> date:
+    return today - timedelta(days=WINDOW_DAYS - 1)
+
+
 def fetch_stats(login: str, token: str, today: date) -> ProfileStats:
-    result = github_request("/graphql", token, {"query": GRAPHQL_QUERY, "variables": {"login": login}})
+    variables = {
+        "login": login,
+        "from": f"{window_start(today).isoformat()}T00:00:00Z",
+        "to": f"{today.isoformat()}T23:59:59Z",
+    }
+    result = github_request("/graphql", token, {"query": GRAPHQL_QUERY, "variables": variables})
     if result.get("errors"):
         raise RuntimeError(f"GraphQL errors: {result['errors']}")
     user = result["data"]["user"]
-    calendar = user["contributionsCollection"]["contributionCalendar"]
+    calendar = user["year"]["contributionCalendar"]
     days = [
         (date.fromisoformat(d["date"]), d["contributionCount"])
         for week in calendar["weeks"]
@@ -186,12 +193,17 @@ def fetch_stats(login: str, token: str, today: date) -> ProfileStats:
     ]
     current, longest = compute_streaks(days, today)
     repos = [r for r in user["repositories"]["nodes"] if r["name"] not in EXCLUDED_REPOS]
+    recent = user["recent"]
     return ProfileStats(
         public_repos=len(repos),
         contributions_year=calendar["totalContributions"],
         current_streak=current,
         longest_streak=longest,
         languages=aggregate_languages(repos),
+        recent_days=last_days(days, today),
+        commits_recent=recent["totalCommitContributions"],
+        pull_requests_recent=recent["totalPullRequestContributions"],
+        repos_recent=recent["totalRepositoriesWithContributedCommits"],
     )
 
 
@@ -222,12 +234,28 @@ def compute_streaks(days: Iterable[tuple[date, int]], today: date) -> tuple[int,
         else:
             run, previous = 0, None
 
-    cursor = today if counts.get(today, 0) > 0 else date.fromordinal(today.toordinal() - 1)
+    cursor = today if counts.get(today, 0) > 0 else today - timedelta(days=1)
     current = 0
     while counts.get(cursor, 0) > 0:
         current += 1
-        cursor = date.fromordinal(cursor.toordinal() - 1)
+        cursor -= timedelta(days=1)
     return current, longest
+
+
+def last_days(days: Iterable[tuple[date, int]], today: date, n: int = WINDOW_DAYS) -> tuple[tuple[date, int], ...]:
+    """The last n calendar days ending today, with 0 for days missing from the data."""
+    counts = dict(days)
+    start = today - timedelta(days=n - 1)
+    return tuple((start + timedelta(days=i), counts.get(start + timedelta(days=i), 0)) for i in range(n))
+
+
+def intensity_levels(counts: Iterable[int]) -> list[int]:
+    """Map daily counts to levels 0..4 relative to the busiest day, like GitHub's own graph."""
+    counts = list(counts)
+    peak = max(counts, default=0)
+    if peak == 0:
+        return [0] * len(counts)
+    return [0 if c == 0 else min(4, 1 + int(3 * c / peak)) for c in counts]
 
 
 def aggregate_languages(repos: Iterable[dict[str, Any]], top: int = 6) -> tuple[Language, ...]:
@@ -289,37 +317,19 @@ def summarize_events(events: Iterable[dict[str, Any]], limit: int = 6) -> list[s
     return lines
 
 
-def render_feature_log(challenge: Challenge) -> str:
-    if not challenge.features:
-        return "Nothing shipped yet. Day 1 is for choosing the project and planning its first feature."
-    rows = ["| # | Feature | Status | Date |", "|:-:|---|---|---|"]
-    for index, feature in enumerate(challenge.features, start=1):
-        name = str(feature.get("name", "")).replace("|", "\\|")
-        if feature.get("pr"):
-            name = f"[{name}]({feature['pr']})"
-        rows.append(f"| {index} | {name} | {feature.get('status', '')} | {feature.get('date', '')} |")
+def render_shipping_log(profile: Profile) -> str:
+    if not profile.shipping_log:
+        return "Every feature I ship from here on is listed here, with its pull request."
+    rows = ["| Shipped | Feature | Project |", "|---|---|---|"]
+    for item in sorted(profile.shipping_log, key=lambda i: i["date"], reverse=True):
+        name = str(item.get("name", "")).replace("|", "\\|")
+        if item.get("pr"):
+            name = f"[{name}]({item['pr']})"
+        project = str(item.get("project", "")).replace("|", "\\|")
+        if item.get("repo"):
+            project = f"[{project}]({item['repo']})"
+        rows.append(f"| {item['date']} | {name} | {project} |")
     return "\n".join(rows)
-
-
-def challenge_status(challenge: Challenge, today: date) -> str:
-    n = challenge.length_days
-    if today < challenge.start:
-        return f"Starts in {(challenge.start - today).days} days"
-    if today >= date.fromordinal(challenge.start.toordinal() + n):
-        return f"Finished, {n} of {n} days"
-    return f"Day {challenge.day(today)} of {n}"
-
-
-def render_status_line(challenge: Challenge, today: date) -> str:
-    """One markdown line under the header; text lives in markdown so it wraps on phones."""
-    if challenge.project_name:
-        project = challenge.project_name.replace("[", "").replace("]", "")
-        if challenge.project_repo:
-            project = f"[{project}]({challenge.project_repo})"
-    else:
-        project = "project not chosen yet"
-    shipped = challenge.shipped()
-    return f"**{challenge_status(challenge, today)}** · {project} · {shipped} feature{'s' if shipped != 1 else ''} shipped"
 
 
 def render_stats_line(stats: ProfileStats) -> str:
@@ -346,45 +356,161 @@ def replace_section(text: str, name: str, content: str) -> str:
 
 
 # --------------------------------------------------------------------------- #
-# SVG images (shapes only: any text lives in the README so it wraps on phones)
+# SVG images
 # --------------------------------------------------------------------------- #
-def render_header_svg(profile: Profile, today: date, theme: str) -> str:
-    """The name and the 30 day cells. Both stay legible when GitHub scales the image to a phone."""
-    t = THEMES[theme]
-    ch = profile.challenge
-    width, height = 1000, 150
-    day = ch.day(today)
-    cell, gap, x0, y0 = 22, 6, 0, 104
-    cells = []
-    for i in range(ch.length_days):
-        x = x0 + i * (cell + gap)
-        if i < day:
-            cells.append(f'<rect x="{x}" y="{y0}" width="{cell}" height="{cell}" rx="4" fill="{t["accent"]}"/>')
-        else:
-            cells.append(
-                f'<rect x="{x + .5}" y="{y0 + .5}" width="{cell - 1}" height="{cell - 1}" rx="4" '
-                f'fill="{t["empty"]}" stroke="{t["border"]}"/>'
-            )
-    title = f"{profile.name}. {challenge_status(ch, today)}, one cell per day."
+def _svg_open(width: int, height: int, title: str, css: str = "") -> str:
+    style = f"<style>text {{ font-family: {FONT}; }} .num {{ font-variant-numeric: tabular-nums; }}{css}</style>"
     return (
         f'<svg xmlns="http://www.w3.org/2000/svg" width="{width}" height="{height}" '
         f'viewBox="0 0 {width} {height}" role="img" aria-label="{escape(title)}">\n'
-        f"<title>{escape(title)}</title>\n"
-        f'<text x="-3" y="66" font-family="{FONT}" font-size="64" font-weight="700" '
-        f'fill="{t["text"]}">{escape(profile.name)}</text>\n'
-        f"<g>{''.join(cells)}</g>\n</svg>\n"
+        f"<title>{escape(title)}</title>\n{style}\n"
     )
 
 
+def _card(width: int, height: int, t: dict[str, Any]) -> str:
+    return f'<rect x="0.5" y="0.5" width="{width - 1}" height="{height - 1}" rx="14" fill="{t["panel"]}" stroke="{t["border"]}"/>'
+
+
+def _text_lines(lines: Iterable[str], x: float, y: float, size: float, leading: float, fill: str, extra: str = "") -> str:
+    return "".join(
+        f'<text x="{x}" y="{y + i * leading:.0f}" font-size="{size}" fill="{fill}"{extra}>{escape(line)}</text>'
+        for i, line in enumerate(lines)
+    )
+
+
+PIPELINE_SECONDS = 6.0
+PIPELINE_TRAVEL = 0.8  # share of each cycle the signal spends moving; it rests at the end for the rest
+
+
+def _pipeline(stages: tuple[str, ...], t: dict[str, Any], x0: float, x1: float, y: float, label_size: float) -> tuple[str, str]:
+    """A row of pipeline stages with a signal that runs from first to last, lighting each stage as it passes."""
+    n = len(stages)
+    span = x1 - x0
+    xs = [x0 + span * i / (n - 1) for i in range(n)] if n > 1 else [x0]
+    css = (
+        f".signal {{ animation: run {PIPELINE_SECONDS}s cubic-bezier(.45,0,.55,1) infinite; }}"
+        f"@keyframes run {{ 0% {{ transform: translateX(0); opacity: 0; }} 4% {{ opacity: 1; }}"
+        f" {PIPELINE_TRAVEL * 100:.0f}% {{ transform: translateX({span:.1f}px); opacity: 1; }}"
+        f" {PIPELINE_TRAVEL * 100 + 6:.0f}%, 100% {{ transform: translateX({span:.1f}px); opacity: 0; }} }}"
+        f".stage {{ animation: lit {PIPELINE_SECONDS}s ease-out infinite; }}"
+        f"@keyframes lit {{ 0% {{ fill: {t['accent']}; }} 18%, 100% {{ fill: {t['panel']}; }} }}"
+        f"@media (prefers-reduced-motion: reduce) {{ .signal, .stage {{ animation: none; }} .signal {{ opacity: 0; }} }}"
+    )
+    parts = [f'<line x1="{x0}" y1="{y}" x2="{x1}" y2="{y}" stroke="{t["border"]}" stroke-width="2"/>']
+    for i, (x, label) in enumerate(zip(xs, stages)):
+        delay = PIPELINE_SECONDS * PIPELINE_TRAVEL * i / max(1, n - 1)
+        parts.append(
+            f'<circle class="stage" style="animation-delay:{delay:.2f}s" cx="{x:.1f}" cy="{y}" r="9" '
+            f'fill="{t["panel"]}" stroke="{t["accent"]}" stroke-width="2"/>'
+            f'<text x="{x:.1f}" y="{y + 18 + label_size}" font-size="{label_size}" fill="{t["muted"]}" text-anchor="middle">{escape(label)}</text>'
+        )
+    parts.append(f'<circle class="signal" cx="{x0}" cy="{y}" r="5" fill="{t["accent"]}"/>')
+    return "".join(parts), css
+
+
+def render_hero_svg(profile: Profile, theme: str, phone: bool = False) -> str:
+    """Name, role and what he does, above a pipeline of the stages he works across."""
+    t = THEMES[theme]
+    title = f"{profile.name}. {profile.role}. {profile.tagline}"
+    if phone:
+        width, height = 600, 420
+        first, _, last = profile.name.partition(" ")
+        tagline = textwrap.wrap(profile.tagline, 50)
+        body = (
+            _card(width, height, t)
+            + f'<text x="32" y="58" font-size="17" font-weight="600" fill="{t["accent"]}">{escape(profile.role)}</text>'
+            + f'<text x="30" y="118" font-size="50" font-weight="800" fill="{t["text"]}">{escape(first)}</text>'
+            + f'<text x="30" y="172" font-size="50" font-weight="800" fill="{t["text"]}">{escape(last)}</text>'
+            + _text_lines(tagline, 32, 216, 19, 28, t["muted"])
+        )
+        pipe, css = _pipeline(profile.pipeline, t, 56, 544, 334, 15)
+        return _svg_open(width, height, title, css) + body + pipe + "\n</svg>\n"
+
+    width, height = 1000, 330
+    tagline = textwrap.wrap(profile.tagline, 70)
+    body = (
+        _card(width, height, t)
+        + f'<text x="44" y="62" font-size="16" font-weight="600" fill="{t["accent"]}">{escape(profile.role)}</text>'
+        + f'<text x="41" y="124" font-size="56" font-weight="800" fill="{t["text"]}">{escape(profile.name)}</text>'
+        + _text_lines(tagline, 44, 166, 19, 28, t["muted"])
+    )
+    pipe, css = _pipeline(profile.pipeline, t, 90, 910, 262, 14)
+    return _svg_open(width, height, title, css) + body + pipe + "\n</svg>\n"
+
+
+def _short_date(d: date) -> str:
+    return f"{d.strftime('%b')} {d.day}"
+
+
+def render_shipping_svg(profile: Profile, stats: ProfileStats, today: date, theme: str, phone: bool = False) -> str:
+    """The last 30 days of building: totals, one cell per day, and what is being built now."""
+    t = THEMES[theme]
+    start = window_start(today)
+    active_days = sum(1 for _, c in stats.recent_days if c > 0)
+    metrics = [
+        (stats.commits_recent, "commits"),
+        (stats.pull_requests_recent, "pull requests"),
+        (stats.repos_recent, "repositories"),
+        (active_days, "active days"),
+    ]
+    levels = intensity_levels(c for _, c in stats.recent_days)
+    building = profile.building_name
+    title = (
+        f"Shipping in the last {WINDOW_DAYS} days: "
+        + ", ".join(f"{v} {label}" for v, label in metrics)
+        + (f". Now building {building}." if building else ".")
+    )
+
+    width, pad = (600, 28) if phone else (1000, 32)
+    cols = 2 if phone else 4
+    col_w = (width - 2 * pad) / cols
+    row_h = 74
+    metric_rows = (len(metrics) + cols - 1) // cols
+    strip_y = 74 + metric_rows * row_h
+    height = strip_y + (118 if building else 84)
+
+    parts = [
+        _card(width, height, t),
+        f'<text x="{pad}" y="44" font-size="17" font-weight="600" fill="{t["text"]}">Last {WINDOW_DAYS} days</text>',
+        f'<text x="{width - pad}" y="44" font-size="14" fill="{t["muted"]}" text-anchor="end">public contributions</text>',
+    ]
+    for i, (value, label) in enumerate(metrics):
+        x = pad + (i % cols) * col_w
+        y = 98 + (i // cols) * row_h
+        parts.append(
+            f'<text class="num" x="{x}" y="{y}" font-size="34" font-weight="700" fill="{t["text"]}">{value:,}</text>'
+            f'<text x="{x}" y="{y + 22}" font-size="15" fill="{t["muted"]}">{escape(label)}</text>'
+        )
+    gap = 3 if phone else 5
+    cell = (width - 2 * pad - gap * (WINDOW_DAYS - 1)) / WINDOW_DAYS
+    for i, level in enumerate(levels):
+        x = pad + i * (cell + gap)
+        parts.append(
+            f'<rect x="{x:.1f}" y="{strip_y}" width="{cell:.1f}" height="{cell:.1f}" rx="3" fill="{t["scale"][level]}"/>'
+        )
+    date_y = strip_y + cell + 22
+    parts.append(
+        f'<text x="{pad}" y="{date_y:.0f}" font-size="13" fill="{t["muted"]}">{_short_date(start)}</text>'
+        f'<text x="{width - pad}" y="{date_y:.0f}" font-size="13" fill="{t["muted"]}" text-anchor="end">{_short_date(today)}</text>'
+    )
+    if building:
+        parts.append(
+            f'<text x="{pad}" y="{date_y + 36:.0f}" font-size="15" fill="{t["muted"]}">Now building '
+            f'<tspan font-weight="600" fill="{t["accent"]}">{escape(building)}</tspan></text>'
+        )
+    return _svg_open(width, int(height), title) + "".join(parts) + "\n</svg>\n"
+
+
 def render_language_bar_svg(stats: ProfileStats) -> str:
-    """A text-free stacked bar in GitHub's linguist colours; gaps are left empty, so it suits both themes."""
+    """A text-free stacked bar in GitHub's linguist colours; the gaps are empty, so it suits both themes."""
     width, height, gap = 1000, 12, 4
     total = sum(lang.size for lang in stats.languages)
     langs = [lang for lang in stats.languages if total and lang.size / total >= 0.005]
+    shown = sum(lang.size for lang in langs) or 1
     usable = width - gap * max(0, len(langs) - 1)
     rects, cursor = [], 0.0
     for lang in langs:
-        seg_w = usable * lang.size / sum(l.size for l in langs)
+        seg_w = usable * lang.size / shown
         rects.append(
             f'<rect x="{cursor:.1f}" y="0" width="{seg_w:.1f}" height="{height}" rx="3" fill="{escape(lang.color)}"/>'
         )
@@ -423,10 +549,15 @@ def main(argv: list[str] | None = None) -> int:
     stats = fetch_stats(args.login, token, args.today)
     activity = summarize_events(fetch_events(args.login, token)) or ["- No public activity in the last 90 days."]
 
+    images: dict[str, str] = {"languages.svg": render_language_bar_svg(stats)}
+    for theme in THEMES:
+        for phone in (False, True):
+            suffix = "-phone" if phone else ""
+            images[f"hero-{theme}{suffix}.svg"] = render_hero_svg(profile, theme, phone)
+            images[f"shipping-{theme}{suffix}.svg"] = render_shipping_svg(profile, stats, args.today, theme, phone)
+
     changed = []
     out = ROOT / "assets" / "generated"
-    images = {f"header-{theme}.svg": render_header_svg(profile, args.today, theme) for theme in THEMES}
-    images["languages.svg"] = render_language_bar_svg(stats)
     for name, svg in images.items():
         if write_if_changed(out / name, svg):
             changed.append(name)
@@ -434,9 +565,7 @@ def main(argv: list[str] | None = None) -> int:
     readme_path = ROOT / "README.md"
     readme = readme_path.read_text(encoding="utf-8")
     sections = {
-        "TAGLINE": profile.tagline,
-        "STATUS": render_status_line(profile.challenge, args.today),
-        "CHALLENGE_LOG": render_feature_log(profile.challenge),
+        "SHIPPING_LOG": render_shipping_log(profile),
         "STATS": render_stats_line(stats),
         "LANGUAGES": render_languages_line(stats),
         "ACTIVITY": "\n".join(activity),

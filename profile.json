@@ -1,13 +1,11 @@
 {
   "name": "Abderrahim Chokri",
-  "tagline": "I build LLM applications. Through December 2026, one app in public, feature by feature.",
-  "challenge": {
-    "start_date": "2026-12-01",
-    "length_days": 30,
-    "project": {
-      "name": null,
-      "repo": null
-    },
-    "features": []
-  }
+  "role": "AI engineer · LLM apps, RAG and agents",
+  "tagline": "I design, build and ship LLM systems end to end: data, retrieval, agents, evaluation and the app around them.",
+  "pipeline": ["Data", "Embeddings", "Retrieval", "Agents", "Evals", "Ship"],
+  "building": {
+    "name": null,
+    "repo": null
+  },
+  "shipping_log": []
 }
