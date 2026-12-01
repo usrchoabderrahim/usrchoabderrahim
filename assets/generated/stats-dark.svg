@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="410" height="220" viewBox="0 0 410 220" role="img" aria-label="Public GitHub activity">
+<title>Public GitHub activity</title>
+<style>
+  .title { font: 600 13px -apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif; fill: #8b949e; letter-spacing: 1.5px; }
+  .big { font: 700 34px ui-monospace,SFMono-Regular,'SF Mono',Menlo,Consolas,monospace; fill: #e6edf3; }
+  .num { font: 700 22px ui-monospace,SFMono-Regular,'SF Mono',Menlo,Consolas,monospace; fill: #e6edf3; }
+  .label { font: 400 12px -apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif; fill: #8b949e; }
+  .body { font: 500 14px -apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif; fill: #e6edf3; }
+  .fade { opacity: 0; animation: fade .6s ease-out forwards; }
+  @keyframes fade { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
+  
+  @media (prefers-reduced-motion: reduce) { * { animation: none !important; opacity: 1 !important; } }
+</style>
+<rect x="0.5" y="0.5" width="409" height="219" rx="12" fill="#0d1117" stroke="#30363d"/>
+<text class="title" x="28" y="40">PUBLIC GITHUB ACTIVITY</text>
+<g class="fade" style="animation-delay:0.00s"><text class="num" x="28" y="82">237</text><text class="label" x="28" y="98">contributions · last year</text></g>
+<g class="fade" style="animation-delay:0.08s"><text class="num" x="218" y="82">9</text><text class="label" x="218" y="98">current streak · days</text></g>
+<g class="fade" style="animation-delay:0.16s"><text class="num" x="28" y="132">9</text><text class="label" x="28" y="148">longest streak · days</text></g>
+<g class="fade" style="animation-delay:0.24s"><text class="num" x="218" y="132">12</text><text class="label" x="218" y="148">public repos</text></g>
+<g class="fade" style="animation-delay:0.32s"><text class="num" x="28" y="182">0</text><text class="label" x="28" y="198">stars earned</text></g>
+<g class="fade" style="animation-delay:0.40s"><text class="num" x="218" y="182">5</text><text class="label" x="218" y="198">followers</text></g>
+</svg>
