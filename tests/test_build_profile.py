@@ -22,6 +22,7 @@ def make_profile(**overrides):
         role="AI engineer",
         tagline="Builds things & ships <them>.",
         pipeline=("Data", "Retrieval", "Agents", "Evals"),
+        stack=tuple({"name": f"Stage {i}", "lines": ["a & b", "c"]} for i in range(6)),
         building_name=None,
         building_repo=None,
         shipping_log=(),
@@ -133,7 +134,7 @@ class MarkdownTests(unittest.TestCase):
 
     def test_every_generated_image_in_readme_is_produced(self):
         produced = {"languages.svg"} | {
-            f"{kind}-{theme}{suffix}.svg" for kind in ("hero", "shipping") for theme in bp.THEMES for suffix in ("", "-phone")
+            f"{kind}-{theme}{suffix}.svg" for kind in ("hero", "shipping", "stack") for theme in bp.THEMES for suffix in ("", "-phone")
         }
         referenced = set(re.findall(r"assets/generated/([\w.-]+\.svg)", self.readme))
         self.assertTrue(referenced)
@@ -172,6 +173,7 @@ class ImageTests(unittest.TestCase):
             for phone in (False, True):
                 yield bp.render_hero_svg(profile, theme, phone)
                 yield bp.render_shipping_svg(profile, stats, TODAY, theme, phone)
+                yield bp.render_stack_svg(profile, theme, phone)
         yield bp.render_language_bar_svg(stats)
 
     def test_images_are_valid_xml_even_with_markup_in_text(self):
@@ -195,6 +197,14 @@ class ImageTests(unittest.TestCase):
         self.assertEqual(len(cells), bp.WINDOW_DAYS)
         self.assertIn("Nov 2", svg)
         self.assertIn("Dec 1", svg)
+
+    def test_stack_shows_every_stage_with_one_connector_between_each(self):
+        profile = make_profile()
+        for phone in (False, True):
+            svg = bp.render_stack_svg(profile, "light", phone)
+            for stage in profile.stack:
+                self.assertIn(f">{stage['name']}</text>", svg)
+            self.assertEqual(svg.count('class="flow"'), len(profile.stack) - 1)
 
     def test_building_line_only_when_set(self):
         self.assertNotIn("Now building", bp.render_shipping_svg(make_profile(), make_stats(), TODAY, "dark"))

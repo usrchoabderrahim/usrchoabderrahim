@@ -2,7 +2,58 @@
   "name": "Abderrahim Chokri",
   "role": "AI engineer · LLM apps, RAG and agents",
   "tagline": "I design, build and ship LLM systems end to end: data, retrieval, agents, evaluation and the app around them.",
-  "pipeline": ["Data", "Embeddings", "Retrieval", "Agents", "Evals", "Ship"],
+  "pipeline": [
+    "Data",
+    "Embeddings",
+    "Retrieval",
+    "Agents",
+    "Evals",
+    "Ship"
+  ],
+  "stack": [
+    {
+      "name": "Ingest",
+      "lines": [
+        "PDF, web, OCR",
+        "loaders, dedup"
+      ]
+    },
+    {
+      "name": "Index",
+      "lines": [
+        "chunking",
+        "embeddings, BM25"
+      ]
+    },
+    {
+      "name": "Retrieve",
+      "lines": [
+        "hybrid search",
+        "reranking"
+      ]
+    },
+    {
+      "name": "Reason",
+      "lines": [
+        "agent graphs",
+        "tools, routing"
+      ]
+    },
+    {
+      "name": "Evaluate",
+      "lines": [
+        "eval sets, tests",
+        "citation checks"
+      ]
+    },
+    {
+      "name": "Ship",
+      "lines": [
+        "API, workers",
+        "the UI people use"
+      ]
+    }
+  ],
   "building": {
     "name": null,
     "repo": null

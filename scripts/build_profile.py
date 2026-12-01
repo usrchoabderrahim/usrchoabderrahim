@@ -98,6 +98,7 @@ class Profile:
     role: str
     tagline: str
     pipeline: tuple[str, ...]
+    stack: tuple[dict[str, Any], ...]
     building_name: str | None
     building_repo: str | None
     shipping_log: tuple[dict[str, Any], ...]
@@ -111,6 +112,7 @@ class Profile:
             role=raw["role"],
             tagline=raw["tagline"],
             pipeline=tuple(raw["pipeline"]),
+            stack=tuple(raw.get("stack") or ()),
             building_name=building.get("name"),
             building_repo=building.get("repo"),
             shipping_log=tuple(raw.get("shipping_log") or ()),
@@ -501,6 +503,52 @@ def render_shipping_svg(profile: Profile, stats: ProfileStats, today: date, them
     return _svg_open(width, int(height), title) + "".join(parts) + "\n</svg>\n"
 
 
+def render_stack_svg(profile: Profile, theme: str, phone: bool = False) -> str:
+    """How an LLM app gets built, stage by stage: cards joined by connectors with data flowing through them."""
+    t = THEMES[theme]
+    stages = profile.stack
+    cols = 2 if phone else len(stages)
+    rows = (len(stages) + cols - 1) // cols
+    width = 600 if phone else 1000
+    pad, gap = (24, 40) if phone else (8, 30)
+    card_w = (width - 2 * pad - gap * (cols - 1)) / cols
+    card_h = 118 if phone else 112
+    row_gap = 44
+    height = int(2 * pad + rows * card_h + (rows - 1) * row_gap)
+    css = (
+        ".flow { stroke-dasharray: 4 7; animation: flow 1.4s linear infinite; }"
+        "@keyframes flow { to { stroke-dashoffset: -22; } }"
+        "@media (prefers-reduced-motion: reduce) { .flow { animation: none; } }"
+    )
+    parts, centres = [], []
+    title_size, body_size = (21, 16) if phone else (17, 13)
+    for i, stage in enumerate(stages):
+        r, c = divmod(i, cols)
+        if phone and r % 2 == 1:
+            c = cols - 1 - c  # snake through the grid so each step sits next to the previous one
+        x, y = pad + c * (card_w + gap), pad + r * (card_h + row_gap)
+        centres.append((x, y))
+        parts.append(
+            f'<rect x="{x:.1f}" y="{y}" width="{card_w:.1f}" height="{card_h}" rx="12" fill="{t["panel"]}" stroke="{t["border"]}"/>'
+            f'<text class="num" x="{x + 16:.1f}" y="{y + 28}" font-size="{body_size}" font-weight="600" fill="{t["accent"]}">{i + 1:02d}</text>'
+            f'<text x="{x + 16:.1f}" y="{y + 30 + title_size + 4}" font-size="{title_size}" font-weight="700" fill="{t["text"]}">{escape(stage["name"])}</text>'
+            + _text_lines(stage.get("lines", ()), x + 16, y + 30 + title_size + 10 + body_size + 4, body_size, body_size + 6, t["muted"])
+        )
+    for i in range(len(stages) - 1):
+        (x1, y1), (x2, y2) = centres[i], centres[i + 1]
+        if y1 == y2:   # same row: horizontal connector between facing edges
+            left, right = (x1, x2) if x1 < x2 else (x2, x1)
+            ax, bx, cy = left + card_w, right, y1 + card_h / 2
+            parts.append(f'<line class="flow" x1="{ax + 3:.1f}" y1="{cy}" x2="{bx - 3:.1f}" y2="{cy}" stroke="{t["accent"]}" stroke-width="2"/>')
+        else:          # next row: vertical connector under the card
+            cx = x1 + card_w / 2
+            parts.append(f'<line class="flow" x1="{cx:.1f}" y1="{y1 + card_h + 3}" x2="{cx:.1f}" y2="{y2 - 3}" stroke="{t["accent"]}" stroke-width="2"/>')
+    title = "How I build an LLM app: " + ", then ".join(
+        f"{s['name']} ({', '.join(s.get('lines', ()))})" for s in stages
+    )
+    return _svg_open(width, height, title, css) + "".join(parts) + "\n</svg>\n"
+
+
 def render_language_bar_svg(stats: ProfileStats) -> str:
     """A text-free stacked bar in GitHub's linguist colours; the gaps are empty, so it suits both themes."""
     width, height, gap = 1000, 12, 4
@@ -555,6 +603,7 @@ def main(argv: list[str] | None = None) -> int:
             suffix = "-phone" if phone else ""
             images[f"hero-{theme}{suffix}.svg"] = render_hero_svg(profile, theme, phone)
             images[f"shipping-{theme}{suffix}.svg"] = render_shipping_svg(profile, stats, args.today, theme, phone)
+            images[f"stack-{theme}{suffix}.svg"] = render_stack_svg(profile, theme, phone)
 
     changed = []
     out = ROOT / "assets" / "generated"

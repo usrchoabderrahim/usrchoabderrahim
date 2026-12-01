@@ -1,8 +1,7 @@
 <picture>
   <source media="(prefers-color-scheme: dark) and (max-width: 600px)" srcset="assets/generated/hero-dark-phone.svg">
   <source media="(max-width: 600px)" srcset="assets/generated/hero-light-phone.svg">
-  <source media="(prefers-color-scheme: dark)" srcset="assets/generated/hero-dark.svg">
-  <img src="assets/generated/hero-light.svg" alt="Abderrahim Chokri. AI engineer working on LLM apps, RAG and agents. I design, build and ship LLM systems end to end: data, retrieval, agents, evaluation and the app around them." width="100%">
+  <img src="assets/banner.webp" alt="Abderrahim Chokri, AI engineer working on LLM apps, RAG and agents. Animated banner: a 3D space of document embeddings where a query arrives and lines reach out to the six passages it retrieves." width="100%">
 </picture>
 
 ## About
@@ -31,7 +30,7 @@ Every feature I ship from here on is listed here, with its pull request.
 <tr>
 <td width="50%" valign="top">
 
-<a href="https://github.com/usrchoabderrahim/french-law-agentic-rag"><img src="assets/shots/juris-ai.webp" alt="Juris AI: the agent's steps appear one by one while it searches the legal corpus." width="100%"></a>
+<a href="https://github.com/usrchoabderrahim/french-law-agentic-rag"><img src="assets/demos/juris-ai.webp" alt="Recording of Juris AI: a question is typed and sent, then the agent's steps check off one by one: question check, planning, corpus search, source verification, answer writing, citation control." width="100%"></a>
 
 ### [Juris AI](https://github.com/usrchoabderrahim/french-law-agentic-rag)
 
@@ -39,12 +38,12 @@ Agentic RAG assistant for Moroccan law and regulations written in French. Every 
 
 `Agentic RAG` `BM25 + vectors + reranker` `Django REST + Celery` `React + TypeScript` `180 pytest tests`
 
-<sub>Team project with four teammates. Screenshot: frontend on its mock backend.</sub>
+<sub>Team project with four teammates. Recording: frontend on its mock backend.</sub>
 
 </td>
 <td width="50%" valign="top">
 
-<a href="https://github.com/usrchoabderrahim/my-classroom"><img src="assets/shots/my-classroom.webp" alt="My Classroom: the AI teacher and two AI classmates above the lesson setup form." width="100%"></a>
+<a href="https://github.com/usrchoabderrahim/my-classroom"><img src="assets/demos/my-classroom.webp" alt="Recording of My Classroom: switching between a topic, a PDF and a project idea, then typing a lesson topic, with the teacher and two AI classmates above." width="100%"></a>
 
 ### [My Classroom](https://github.com/usrchoabderrahim/my-classroom)
 
@@ -76,6 +75,17 @@ Predicting how serious a road accident is from France's 2024 accident records. I
 </tr>
 </table>
 
+## How I build an LLM app
+
+<picture>
+  <source media="(prefers-color-scheme: dark) and (max-width: 600px)" srcset="assets/generated/stack-dark-phone.svg">
+  <source media="(max-width: 600px)" srcset="assets/generated/stack-light-phone.svg">
+  <source media="(prefers-color-scheme: dark)" srcset="assets/generated/stack-dark.svg">
+  <img src="assets/generated/stack-light.svg" alt="How I build an LLM app, in six stages: ingest documents, index them, retrieve with hybrid search and reranking, reason with agent graphs, evaluate with eval sets and citation checks, and ship an API and a UI." width="100%">
+</picture>
+
+In Juris AI each of these stages has its own test suite (chunking, BM25, vectors, hybrid search, every agent node), and an eval set of real questions grades the whole pipeline.
+
 ## Toolbox
 
 | Area | Stack |
@@ -89,7 +99,7 @@ Predicting how serious a road accident is from France's 2024 accident records. I
 ## Activity
 
 <!-- STATS:START -->
-237 contributions in the last year · 12 public repositories · 9-day streak right now (longest this year: 9)
+238 contributions in the last year · 12 public repositories · 9-day streak right now (longest this year: 9)
 <!-- STATS:END -->
 
 <img src="assets/generated/languages.svg" alt="Bar showing the share of each language in public code" width="100%">
