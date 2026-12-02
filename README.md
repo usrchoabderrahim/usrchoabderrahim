@@ -99,13 +99,13 @@ In Juris AI each of these stages has its own test suite (chunking, BM25, vectors
 ## Activity
 
 <!-- STATS:START -->
-239 contributions in the last year · 12 public repositories · 9-day streak right now (longest this year: 9)
+266 contributions in the last year · 12 public repositories · 10-day streak right now (longest this year: 10)
 <!-- STATS:END -->
 
 <img src="assets/generated/languages.svg" alt="Bar showing the share of each language in public code" width="100%">
 
 <!-- LANGUAGES:START -->
-Languages in public code, by size: Python 59%, TypeScript 32%, HTML 8%, CSS 1%. Notebooks left out.
+Languages in public code, by size: Python 53%, TypeScript 44%, CSS 3%. Notebooks left out.
 <!-- LANGUAGES:END -->
 
 <picture>
@@ -117,9 +117,10 @@ Recent public work:
 
 <!-- ACTIVITY:START -->
 - 2026-11-30 · Pushed to [french-law-agentic-rag](https://github.com/usrchoabderrahim/french-law-agentic-rag)
+- 2026-11-30 · Pushed to [my-classroom](https://github.com/usrchoabderrahim/my-classroom)
 - 2026-11-30 · Opened pull request #13 in [french-law-agentic-rag](https://github.com/usrchoabderrahim/french-law-agentic-rag)
 <!-- ACTIVITY:END -->
 
 <!-- UPDATED:START -->
-<sub>Refreshed 2026-12-01 by a GitHub Action in this repo.</sub>
+<sub>Refreshed 2026-12-02 by a GitHub Action in this repo.</sub>
 <!-- UPDATED:END -->
