@@ -116,8 +116,8 @@ Languages in public code, by size: Python 43%, TypeScript 38%, Dart 17%, CSS 2%.
 Recent public work:
 
 <!-- ACTIVITY:START -->
-- 2026-12-03 · Pushed to [french-law-agentic-rag](https://github.com/usrchoabderrahim/french-law-agentic-rag)
 - 2026-12-03 · Pushed to [arabic-poetry](https://github.com/usrchoabderrahim/arabic-poetry)
+- 2026-12-03 · Pushed to [french-law-agentic-rag](https://github.com/usrchoabderrahim/french-law-agentic-rag)
 - 2026-12-02 · Pushed to [my-classroom](https://github.com/usrchoabderrahim/my-classroom)
 - 2026-11-30 · Opened pull request #13 in [french-law-agentic-rag](https://github.com/usrchoabderrahim/french-law-agentic-rag)
 <!-- ACTIVITY:END -->
