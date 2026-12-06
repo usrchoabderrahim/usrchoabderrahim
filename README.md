@@ -99,13 +99,13 @@ In Juris AI each of these stages has its own test suite (chunking, BM25, vectors
 ## Activity
 
 <!-- STATS:START -->
-350 contributions in the last year · 15 public repositories · 12-day streak right now (longest this year: 12)
+352 contributions in the last year · 15 public repositories · 13-day streak right now (longest this year: 13)
 <!-- STATS:END -->
 
 <img src="assets/generated/languages.svg" alt="Bar showing the share of each language in public code" width="100%">
 
 <!-- LANGUAGES:START -->
-Languages in public code, by size: Python 43%, TypeScript 38%, Dart 17%, CSS 2%. Notebooks left out.
+Languages in public code, by size: Python 43%, TypeScript 37%, Dart 17%, CSS 2%. Notebooks left out.
 <!-- LANGUAGES:END -->
 
 <picture>
@@ -116,6 +116,8 @@ Languages in public code, by size: Python 43%, TypeScript 38%, Dart 17%, CSS 2%.
 Recent public work:
 
 <!-- ACTIVITY:START -->
+- 2026-12-04 · Pushed to [my-daily-info](https://github.com/usrchoabderrahim/my-daily-info)
+- 2026-12-05 · Opened pull request #1 in [industrial-knowledge-assistant](https://github.com/usrchoabderrahim/industrial-knowledge-assistant)
 - 2026-12-03 · Pushed to [arabic-poetry](https://github.com/usrchoabderrahim/arabic-poetry)
 - 2026-12-03 · Pushed to [french-law-agentic-rag](https://github.com/usrchoabderrahim/french-law-agentic-rag)
 - 2026-12-02 · Pushed to [my-classroom](https://github.com/usrchoabderrahim/my-classroom)
@@ -123,5 +125,5 @@ Recent public work:
 <!-- ACTIVITY:END -->
 
 <!-- UPDATED:START -->
-<sub>Refreshed 2026-12-05 by a GitHub Action in this repo.</sub>
+<sub>Refreshed 2026-12-06 by a GitHub Action in this repo.</sub>
 <!-- UPDATED:END -->
