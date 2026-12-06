@@ -116,8 +116,8 @@ Languages in public code, by size: Python 43%, TypeScript 37%, Dart 17%, CSS 2%.
 Recent public work:
 
 <!-- ACTIVITY:START -->
-- 2026-12-05 · Pushed to [industrial-knowledge-assistant](https://github.com/usrchoabderrahim/industrial-knowledge-assistant)
 - 2026-12-04 · Pushed to [my-daily-info](https://github.com/usrchoabderrahim/my-daily-info)
+- 2026-12-05 · Pushed to [industrial-knowledge-assistant](https://github.com/usrchoabderrahim/industrial-knowledge-assistant)
 - 2026-12-05 · Opened pull request #1 in [industrial-knowledge-assistant](https://github.com/usrchoabderrahim/industrial-knowledge-assistant)
 - 2026-12-03 · Pushed to [arabic-poetry](https://github.com/usrchoabderrahim/arabic-poetry)
 - 2026-12-03 · Pushed to [french-law-agentic-rag](https://github.com/usrchoabderrahim/french-law-agentic-rag)
