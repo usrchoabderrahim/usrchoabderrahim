@@ -99,7 +99,7 @@ In Juris AI each of these stages has its own test suite (chunking, BM25, vectors
 ## Activity
 
 <!-- STATS:START -->
-353 contributions in the last year · 15 public repositories · 1-day streak right now (longest this year: 13)
+353 contributions in the last year · 15 public repositories · 0-day streak right now (longest this year: 13)
 <!-- STATS:END -->
 
 <img src="assets/generated/languages.svg" alt="Bar showing the share of each language in public code" width="100%">
@@ -125,5 +125,5 @@ Recent public work:
 <!-- ACTIVITY:END -->
 
 <!-- UPDATED:START -->
-<sub>Refreshed 2026-12-08 by a GitHub Action in this repo.</sub>
+<sub>Refreshed 2026-12-09 by a GitHub Action in this repo.</sub>
 <!-- UPDATED:END -->
